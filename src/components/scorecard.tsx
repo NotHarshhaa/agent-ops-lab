@@ -1,9 +1,12 @@
 'use client'
 
 import { Check, RotateCcw, X } from 'lucide-react'
+import { CopyButton, DownloadButton } from '@/components/copy'
+import { IncidentGrid } from '@/components/incident-grid'
 import { formatCost, formatSeconds, formatTokens } from '@/lib/format'
+import { postmortem } from '@/lib/postmortem'
 import { compare } from '@/lib/simulate'
-import type { Choices, Config, Incident, LabEvent, Result } from '@/lib/types'
+import type { Answers, Config, Incident, LabEvent, Result } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
@@ -11,19 +14,20 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 export function Scorecard({
   incident,
   config,
-  choices,
+  answers: given,
   events,
   result,
   onRestart
 }: {
   incident: Incident
   config: Config
-  choices: Choices
+  answers: Answers
   events: LabEvent[]
   result: Result
   onRestart: () => void
 }) {
-  const rows = compare(incident, choices)
+  const rows = compare(incident, given)
+  const report = postmortem(incident, config, events, result)
   const answers = events.flatMap((event) => (event.kind === 'answer' ? [event] : []))
 
   return (
@@ -55,6 +59,19 @@ export function Scorecard({
             <RotateCcw aria-hidden />
             Play it again
           </button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-5 sm:p-7">
+        <div className="min-w-0">
+          <h3 className="text-xl font-semibold">Postmortem</h3>
+          <p className="mt-1 max-w-[60ch] text-muted-foreground">
+            The timeline, cause, decisions and lessons of this run in Markdown. It also works as a template for a real one.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton text={report} label="Copy Markdown" />
+          <DownloadButton text={report} file={`postmortem-${incident.id}.md`} />
         </div>
       </div>
 
@@ -152,6 +169,9 @@ export function Scorecard({
           })}
         </ul>
       </div>
+
+      <h3 className="pt-8 text-2xl font-semibold">Try another incident</h3>
+      <IncidentGrid except={incident.id} limit={3} />
     </div>
   )
 }

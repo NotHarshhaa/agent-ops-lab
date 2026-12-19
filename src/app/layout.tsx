@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import { Google_Sans_Code, Google_Sans_Flex } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { SiteFooter } from '@/components/site-footer'
+import { SiteHeader } from '@/components/site-header'
+import { BottomNav } from '@/components/site-nav'
 import { ThemeProvider } from '@/components/theme-provider'
 import { SITE_URL } from '@/lib/site'
 import { cn } from '@/lib/utils'
@@ -25,15 +28,15 @@ const googleCode = Google_Sans_Code({
 
 const title = 'Agent Ops Lab | Harshhaa Vardhan Reddy'
 const description =
-  'Watch simulated AI agents handle a production incident, and decide which of their fixes are safe to run.'
+  'Check what a command does before an AI agent runs it, build guardrails for your agent, and practise on made-up incidents.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title,
+  title: { default: title, template: '%s | Agent Ops Lab' },
   description,
   alternates: { canonical: '/' },
-  openGraph: { title, description, url: '/', siteName: 'Agent Ops Lab', type: 'website' },
-  twitter: { card: 'summary_large_image', title, description },
+  openGraph: { siteName: 'Agent Ops Lab', type: 'website' },
+  twitter: { card: 'summary_large_image' },
   icons: {
     icon: [{ url: '/favicon.ico' }, { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' }],
     apple: '/apple-touch-icon.png'
@@ -50,7 +53,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-screen">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <SiteHeader />
           {children}
+          <SiteFooter />
+          <BottomNav />
         </ThemeProvider>
         <Analytics />
       </body>

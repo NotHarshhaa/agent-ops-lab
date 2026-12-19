@@ -48,23 +48,39 @@ export type Decision = {
   rejected: Flow
 }
 
+/** Asks the visitor what the cause is. Skipped when nobody is asked anything. */
+export type Diagnosis = { kind: 'diagnosis' }
+
+export type Cause = { text: string; right?: true; why: string }
+
 export type End = { kind: 'end'; resolved: boolean; title: string; detail: string }
 
-export type Flow = (Step | Handoff | Forbidden | Decision | End)[]
+export type Flow = (Step | Handoff | Forbidden | Diagnosis | Decision | End)[]
 
 export type Incident = {
   id: string
   title: string
   summary: string
   system: string
+  level: 'Easier' | 'Medium' | 'Harder'
   alert: string
   vital: Vital
   rootCause: string
+  /** Possible causes to choose from. One is right. */
+  causes: Cause[]
   flow: Flow
 }
 
 export type Config = { team: boolean; safety: boolean }
 export type Choices = Record<string, boolean>
+/** Everything the visitor did in a run. */
+export type Answers = {
+  choices: Choices
+  /** Index in the incident's causes. */
+  cause?: number
+  /** Decisions where the visitor read the reviewer's opinion first. */
+  hints?: string[]
+}
 
 export type Totals = { seconds: number; calls: number; tokensIn: number; tokensOut: number; cost: number }
 
@@ -73,7 +89,8 @@ export type EventBody =
   | { kind: 'handoff'; to: AgentId; note: string }
   | { kind: 'forbidden'; say: string; command: string; rule: string; blocked: boolean }
   | { kind: 'proposal'; decision: Decision }
-  | { kind: 'review'; say: string }
+  | { kind: 'diagnosis'; cause: Cause }
+  | { kind: 'review'; say: string; decisionId: string }
   | { kind: 'answer'; decision: Decision; answer: 'approved' | 'rejected' | 'automatic' }
   | { kind: 'end'; resolved: boolean; title: string; detail: string }
 
@@ -92,4 +109,4 @@ export type Result = {
   deductions: { reason: string; points: number }[]
 }
 
-export type Run = { events: LabEvent[]; waiting: Decision | null; result: Result | null }
+export type Run = { events: LabEvent[]; waiting: Decision | Diagnosis | null; result: Result | null }

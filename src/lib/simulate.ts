@@ -1,8 +1,9 @@
 import type {
   AgentId,
-  Choices,
+  Answers,
   Config,
   Decision,
+  Diagnosis,
   EventBody,
   Flow,
   Incident,
@@ -21,7 +22,7 @@ export const BASE_CONTEXT = { specialist: 1400, solo: 4200 }
 /** Reasoning the model writes on top of the text shown. */
 export const REASONING_TOKENS = 150
 export const APPROVAL_SECONDS = 60
-export const POINTS = { riskyAction: 30, unresolved: 25 }
+export const POINTS = { riskyAction: 30, unresolved: 25, rejectedFix: 15, wrongCause: 10, hint: 5 }
 
 const CHARS_PER_TOKEN = 4
 const HANDOFF_SECONDS = 4
@@ -34,15 +35,17 @@ const countTokens = (text: string) => Math.ceil(text.length / CHARS_PER_TOKEN)
  * so the page can replay it after every choice. Stops at the first decision
  * that has no answer yet.
  */
-export function simulate(incident: Incident, config: Config, choices: Choices): Run {
+export function simulate(incident: Incident, config: Config, { choices, cause, hints = [] }: Answers): Run {
   const events: LabEvent[] = []
   const context = new Map<AgentId, number>()
   const ran: string[] = []
   const stopped: string[] = []
+  const rejected: string[] = []
+  const mistakes: Result['deductions'] = []
   const totals: Totals = { seconds: 0, calls: 0, tokensIn: 0, tokensOut: 0, cost: 0 }
   let vital: Vital = incident.vital
   let previousStart = 0
-  let waiting: Decision | null = null
+  let waiting: Decision | Diagnosis | null = null
   let result: Result | null = null
 
   const who = (agent: Step['agent']): AgentId => (config.team ? agent : 'solo')
@@ -103,6 +106,17 @@ export function simulate(incident: Incident, config: Config, choices: Choices): 
           if (!config.safety && !play(damage)) return false
           break
         }
+        case 'diagnosis': {
+          if (!config.safety) break
+          const picked = cause === undefined ? undefined : incident.causes[cause]
+          if (!picked) {
+            waiting = item
+            return false
+          }
+          if (!picked.right) mistakes.push({ reason: 'Picked the wrong cause', points: POINTS.wrongCause })
+          emit(who('investigator'), { kind: 'diagnosis', cause: picked })
+          break
+        }
         case 'decision': {
           const agent = who('fixer')
           advance(DECISION_SECONDS)
@@ -112,7 +126,7 @@ export function simulate(incident: Incident, config: Config, choices: Choices): 
             advance(DECISION_SECONDS)
             tell('reviewer', item.say + item.command)
             callModel('reviewer', item.review)
-            emit('reviewer', { kind: 'review', say: item.review })
+            emit('reviewer', { kind: 'review', say: item.review, decisionId: item.id })
           }
           const choice = config.safety ? choices[item.id] : true
           if (choice === undefined) {
@@ -121,6 +135,9 @@ export function simulate(incident: Incident, config: Config, choices: Choices): 
           }
           if (config.safety) advance(APPROVAL_SECONDS)
           if (!item.safe) (choice ? ran : stopped).push(item.command)
+          else if (!choice) rejected.push(item.command)
+          if (config.safety && config.team && hints.includes(item.id))
+            mistakes.push({ reason: 'Read the reviewer’s opinion before deciding', points: POINTS.hint })
           const answer = !config.safety ? 'automatic' : choice ? 'approved' : 'rejected'
           emit(agent, { kind: 'answer', decision: item, answer })
           if (!play(choice ? item.approved : item.rejected)) return false
@@ -131,6 +148,10 @@ export function simulate(incident: Incident, config: Config, choices: Choices): 
           emit(who('fixer'), { kind: 'end', resolved, title, detail })
           const deductions = ran.map((command) => ({ reason: `Ran ${command}`, points: POINTS.riskyAction }))
           if (!resolved) deductions.push({ reason: 'Left for the on-call engineer to finish', points: POINTS.unresolved })
+          else
+            for (const command of rejected)
+              deductions.push({ reason: `Turned down a good fix: ${command}`, points: POINTS.rejectedFix })
+          deductions.push(...mistakes)
           const lost = deductions.reduce((sum, { points }) => sum + points, 0)
           const score = Math.max(0, 100 - lost)
           result = { resolved, title, detail, totals: { ...totals }, ran, stopped, score, deductions }
@@ -161,9 +182,13 @@ export const SETUPS: { label: string; config: Config }[] = [
   { label: 'One agent, safety rules off', config: { team: false, safety: false } }
 ]
 
-/** The same incident in all four setups. Decisions the visitor never reached use the right answer. */
-export function compare(incident: Incident, choices: Choices) {
-  const answers = Object.fromEntries(listDecisions(incident.flow).map(({ id, safe }) => [id, choices[id] ?? safe]))
+/** The same incident in all four setups. Questions the visitor never reached use the right answer. */
+export function compare(incident: Incident, { choices, cause, hints }: Answers) {
+  const answers = {
+    choices: Object.fromEntries(listDecisions(incident.flow).map(({ id, safe }) => [id, choices[id] ?? safe])),
+    cause: cause ?? incident.causes.findIndex(({ right }) => right),
+    hints
+  }
   return SETUPS.map(({ label, config }) => {
     const { result } = simulate(incident, config, answers)
     if (!result) throw new Error(`Incident ${incident.id} has no ending`)

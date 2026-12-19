@@ -1,23 +1,15 @@
 # Agent Ops Lab
 
-A simulator where AI agents handle a production incident and you decide which of their fixes are safe to run. Made for [agents.harshhaareddy.com](https://agents.harshhaareddy.com).
+Tools for running AI agents on real systems without breaking them. Live at [agents.harshhaareddy.com](https://agents.harshhaareddy.com).
 
-Everything is scripted. No AI model is called, no API key is needed, and no real system is touched.
-
-## Incidents
-
-| Incident | What is going on |
+| Page | What it does |
 | --- | --- |
-| Checkout keeps crashing | Kubernetes pods run out of memory after a release |
-| A release froze payments | A database migration waits behind a forgotten transaction |
-| The cloud bill jumped | S3 traffic starts going through a paid NAT gateway |
+| Check | Paste a command, script or SQL. See what it changes, whether you can undo it, and what is safer. |
+| Guardrails | Choose what to block and what needs a yes. Download a Claude Code hook, an `AGENTS.md` file, and read-only access for Kubernetes, AWS and PostgreSQL. |
+| Incidents | Six made-up outages. Agents collect evidence, you find the cause and decide which fixes may run. Each run ends with a score and a postmortem in Markdown. |
+| Cost | What an agent costs per task and per month, and what makes it cheaper. |
 
-## What you can change
-
-- **Team or one agent.** Five specialists hand work to each other, or one agent does everything.
-- **Safety rules on or off.** With the rules on, some actions are blocked and the rest wait for your approval. With them off, every action runs.
-
-At the end you get a score, a lesson for each decision, and the same incident compared across all four setups.
+Everything runs in the browser. No AI model is called, no command is run, and nothing you paste is sent anywhere.
 
 ## Run it
 
@@ -33,14 +25,26 @@ npm test
 npm run build
 ```
 
-## How it works
+## How the checker works
 
-`src/lib/simulate.ts` plays an incident from its script. The same choices always give the same run, so the page replays it after each decision and shows the events one at a time.
+`src/lib/guard/engine.mjs` holds the rules and the code that applies them. It splits a script into commands the way a shell does, and looks inside `sudo`, `ssh`, `bash -c`, `xargs`, `kubectl exec`, pipes, loops and `$(…)`. The first matching rule decides each command, and the strictest answer wins.
 
-Step times and output sizes are estimates written into each script. Tokens and cost are calculated from them: every model call sends the agent's whole conversation again, so input grows with each step. The assumptions are constants at the top of that file.
+The website and the downloaded hook use this same file, and the tests run the generated hook with Node.
 
-## Add an incident
+It's a safety net, not a sandbox. It can't see inside scripts or programs, so give an agent read-only credentials too.
+
+### Add a rule
+
+Add an entry to `RULES` in `engine.mjs`. Put dangerous cases before general ones. Then add example commands to `engine.test.ts`.
+
+## How the incidents work
+
+`src/lib/simulate.ts` plays an incident from its script. The same choices always give the same run, so the page replays it after each answer.
+
+Step times and output sizes are estimates written into each script. Tokens and cost are calculated from them.
+
+### Add an incident
 
 1. Create a file in `src/lib/incidents` that exports an `Incident`. The types are in `src/lib/types.ts`.
-2. Give it one blocked action and two decisions: first a risky one, then the right fix. The tests expect that shape.
-3. Add it to the list in `src/lib/incidents/index.ts`.
+2. Give it one blocked action, one `diagnosis` step, and both good and bad decisions. Vary the order, so the answers can't be guessed.
+3. Add it to the list in `src/lib/incidents/index.ts`. The tests check its shape, and that the checker agrees with its commands.

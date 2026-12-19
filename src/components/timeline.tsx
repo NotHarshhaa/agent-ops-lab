@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { ArrowRight, Check, CircleCheck, Flag, ShieldAlert, ShieldCheck, TriangleAlert, X } from 'lucide-react'
+import { ArrowRight, Check, CircleCheck, Flag, Lightbulb, ShieldAlert, ShieldCheck, TriangleAlert, X } from 'lucide-react'
 import { AGENTS, AgentBadge } from '@/components/agents'
 import { formatSeconds, formatTokens } from '@/lib/format'
 import type { AgentId, LabEvent } from '@/lib/types'
@@ -38,7 +38,7 @@ function Command({ text, output, reads }: { text?: string; output?: string; read
   )
 }
 
-function Body({ event }: { event: LabEvent }) {
+function Body({ event, hidden }: { event: LabEvent; hidden: boolean }) {
   switch (event.kind) {
     case 'step':
       return (
@@ -90,8 +90,30 @@ function Body({ event }: { event: LabEvent }) {
           <Command text={event.decision.command} />
         </>
       )
+    case 'diagnosis': {
+      const { text, right, why } = event.cause
+      return (
+        <div
+          className={cn(
+            noteClass,
+            'mt-0',
+            right
+              ? 'bg-primary-container text-primary-container-foreground'
+              : 'bg-warning-container text-warning-container-foreground'
+          )}
+        >
+          <Lightbulb aria-hidden />
+          <p>
+            <span className="font-medium">
+              You think: {text}. {right ? 'That fits.' : 'The evidence doesn’t fit.'}{' '}
+            </span>
+            {why}
+          </p>
+        </div>
+      )
+    }
     case 'review':
-      return <p>{event.say}</p>
+      return <p>{hidden ? 'I have an opinion on this. Decide for yourself first, or ask me below.' : event.say}</p>
     case 'answer': {
       if (event.answer === 'automatic')
         return (
@@ -136,8 +158,11 @@ function describe(event: LabEvent): string {
   const name = AGENTS[event.agent].name
   switch (event.kind) {
     case 'step':
-    case 'review':
       return `${name}: ${event.say}`
+    case 'review':
+      return `${name} checked the action`
+    case 'diagnosis':
+      return `${event.cause.right ? 'That fits.' : 'The evidence doesn’t fit.'} ${event.cause.why}`
     case 'handoff':
       return `${name} handed over to ${AGENTS[event.to].name}`
     case 'forbidden':
@@ -151,7 +176,16 @@ function describe(event: LabEvent): string {
   }
 }
 
-export function Timeline({ events, working }: { events: LabEvent[]; working: AgentId | undefined }) {
+export function Timeline({
+  events,
+  working,
+  hiddenReview
+}: {
+  events: LabEvent[]
+  working: AgentId | undefined
+  /** The decision whose review stays hidden until the visitor answers or asks. */
+  hiddenReview?: string
+}) {
   const scroller = useRef<HTMLDivElement>(null)
   const following = useRef(true)
 
@@ -185,7 +219,7 @@ export function Timeline({ events, working }: { events: LabEvent[]; working: Age
                     {formatSeconds(event.totals.seconds)}
                   </span>
                 </p>
-                <Body event={event} />
+                <Body event={event} hidden={event.kind === 'review' && event.decisionId === hiddenReview} />
               </div>
             </li>
           ))}

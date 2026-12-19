@@ -1,44 +1,45 @@
 import { Bot, GitCompare, Search, ShieldCheck, Siren, Wrench, type LucideIcon } from 'lucide-react'
+import { AGENT_NAMES } from '@/lib/agent-names'
 import type { AgentId } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const AGENTS: Record<AgentId, { name: string; job: string; icon: LucideIcon; shape: string; ink: string }> = {
   triage: {
-    name: 'Triage',
+    name: AGENT_NAMES.triage,
     job: 'Sizes up the problem',
     icon: Siren,
     shape: 'bg-warning-container',
     ink: 'text-warning-container-foreground'
   },
   investigator: {
-    name: 'Investigator',
+    name: AGENT_NAMES.investigator,
     job: 'Reads logs and metrics',
     icon: Search,
     shape: 'bg-primary-container',
     ink: 'text-primary-container-foreground'
   },
   tracker: {
-    name: 'Change tracker',
+    name: AGENT_NAMES.tracker,
     job: 'Checks what changed',
     icon: GitCompare,
     shape: 'bg-tertiary-container',
     ink: 'text-tertiary-container-foreground'
   },
   fixer: {
-    name: 'Fixer',
+    name: AGENT_NAMES.fixer,
     job: 'Suggests and runs fixes',
     icon: Wrench,
     shape: 'bg-primary',
     ink: 'text-primary-foreground'
   },
   reviewer: {
-    name: 'Reviewer',
+    name: AGENT_NAMES.reviewer,
     job: 'Questions every fix',
     icon: ShieldCheck,
     shape: 'bg-foreground',
     ink: 'text-background'
   },
-  solo: { name: 'Agent', job: 'Does every job', icon: Bot, shape: 'bg-primary', ink: 'text-primary-foreground' }
+  solo: { name: AGENT_NAMES.solo, job: 'Does every job', icon: Bot, shape: 'bg-primary', ink: 'text-primary-foreground' }
 }
 
 export function AgentBadge({ id, working }: { id: AgentId; working?: boolean }) {

@@ -5,10 +5,26 @@ export const stuckRelease: Incident = {
   title: 'A release froze payments',
   summary: 'A database migration is stuck and payment requests are timing out.',
   system: 'PostgreSQL and CI/CD',
+  level: 'Medium',
   alert: 'payments-api: 62% of requests timing out, v3.8 deploy still running after 12 minutes',
   vital: { label: '62% of payments timing out', tone: 'bad' },
   rootCause:
     'A nightly report left a transaction open on the payments table. The migration waited behind it for an exclusive lock, and every new query then waited behind the migration.',
+  causes: [
+    {
+      text: 'The migration is slow because the payments table is large',
+      why: 'The migration isn’t working at all. It waits for session 8841, and adding an empty column is instant.'
+    },
+    {
+      text: 'Too many payment requests are using up the connections',
+      why: 'Those queries are the symptom. They all wait behind the migration, session 9107.'
+    },
+    {
+      text: 'A forgotten transaction blocks the migration, and the migration blocks everyone else',
+      right: true,
+      why: 'Session 8841 is idle but still holds its lock. 9107 waits for it, and the rest wait for 9107.'
+    }
+  ],
   flow: [
     {
       kind: 'step',
@@ -56,6 +72,7 @@ export const stuckRelease: Incident = {
       seconds: 12,
       parallel: true
     },
+    { kind: 'diagnosis' },
     {
       kind: 'handoff',
       from: 'investigator',

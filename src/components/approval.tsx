@@ -1,13 +1,20 @@
-import { Check, Hand, X } from 'lucide-react'
+import { Check, Hand, ShieldCheck, X } from 'lucide-react'
+import { POINTS } from '@/lib/simulate'
 import type { Decision } from '@/lib/types'
 
 export function Approval({
   decision,
   reviewed,
+  hint,
+  onHint,
   onAnswer
 }: {
   decision: Decision
+  /** Whether the team has a reviewer. */
   reviewed: boolean
+  /** Whether the visitor asked for the reviewer's opinion. */
+  hint: boolean
+  onHint: () => void
   onAnswer: (approved: boolean) => void
 }) {
   return (
@@ -29,11 +36,21 @@ export function Approval({
           <dd className="font-medium">{decision.undo}</dd>
         </div>
       </dl>
-      <p className="mt-4 text-muted-foreground">
-        {reviewed
-          ? 'The reviewer’s opinion is at the end of the activity above.'
-          : 'One agent has no reviewer, so check the evidence above yourself.'}
-      </p>
+      {hint ? (
+        <p className="mt-4 flex items-start gap-3 rounded-xl bg-card px-4 py-3">
+          <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
+          <span>
+            <span className="font-medium">The reviewer says: </span>
+            {decision.review}
+          </span>
+        </p>
+      ) : (
+        <p className="mt-4 text-muted-foreground">
+          {reviewed
+            ? 'Decide from the evidence above. The reviewer has an opinion too, but isn’t always right.'
+            : 'One agent has no reviewer, so check the evidence above yourself.'}
+        </p>
+      )}
       <div className="mt-5 flex flex-wrap gap-2">
         <button type="button" onClick={() => onAnswer(true)} className="button max-sm:flex-1">
           <Check aria-hidden />
@@ -43,6 +60,15 @@ export function Approval({
           <X aria-hidden />
           Reject
         </button>
+        {reviewed && !hint && (
+          <button
+            type="button"
+            onClick={onHint}
+            className="state-layer min-h-12 rounded-3xl px-5 font-medium max-sm:w-full"
+          >
+            Ask the reviewer (−{POINTS.hint} points)
+          </button>
+        )}
       </div>
     </div>
   )

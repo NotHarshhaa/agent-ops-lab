@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CircleAlert, FastForward, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { AGENTS, AgentBadge } from '@/components/agents'
 import { Approval } from '@/components/approval'
+import { DiagnosisQuestion } from '@/components/diagnosis'
 import { ButtonGroup } from '@/components/button-group'
 import { Scorecard } from '@/components/scorecard'
 import { Timeline } from '@/components/timeline'
 import { formatCost, formatSeconds, formatTokens } from '@/lib/format'
-import { INCIDENTS } from '@/lib/incidents'
 import { simulate } from '@/lib/simulate'
-import type { AgentId, Choices, Config, Tone } from '@/lib/types'
+import { useScores } from '@/lib/store'
+import type { AgentId, Answers, Config, Incident, Tone } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const TEAM: AgentId[] = ['triage', 'investigator', 'tracker', 'fixer', 'reviewer']
@@ -19,6 +20,7 @@ const TONES: Record<Tone, string> = {
   warn: 'bg-warning-container text-warning-container-foreground',
   good: 'bg-primary-container text-primary-container-foreground'
 }
+const NO_ANSWERS: Answers = { choices: {} }
 const STEP_MS = { normal: 1500, fast: 450 }
 
 const scrollTo = (element: HTMLElement | null, block: ScrollLogicalPosition) => {
@@ -26,10 +28,10 @@ const scrollTo = (element: HTMLElement | null, block: ScrollLogicalPosition) => 
   element?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block })
 }
 
-export function Lab() {
-  const [incidentId, setIncidentId] = useState(INCIDENTS[0].id)
+export function Lab({ incident }: { incident: Incident }) {
   const [config, setConfig] = useState<Config>({ team: true, safety: true })
-  const [choices, setChoices] = useState<Choices>({})
+  const [answers, setAnswers] = useState(NO_ANSWERS)
+  const [scores, setScores] = useScores()
   /** How many events are on screen. Null until the visitor starts a run. */
   const [shown, setShown] = useState<number | null>(null)
   const [paused, setPaused] = useState(false)
@@ -37,8 +39,7 @@ export function Lab() {
   const runRef = useRef<HTMLDivElement>(null)
   const actionRef = useRef<HTMLDivElement>(null)
 
-  const incident = INCIDENTS.find(({ id }) => id === incidentId) ?? INCIDENTS[0]
-  const run = useMemo(() => simulate(incident, config, choices), [incident, config, choices])
+  const run = useMemo(() => simulate(incident, config, answers), [incident, config, answers])
 
   const started = shown !== null
   const caughtUp = shown !== null && shown >= run.events.length
@@ -61,13 +62,19 @@ export function Lab() {
     if (needsVisitor) scrollTo(actionRef.current, result ? 'start' : 'nearest')
   }, [needsVisitor, waiting, result])
 
+  // Only runs where the visitor decided something count as a score.
+  const score = config.safety ? result?.score : undefined
+  useEffect(() => {
+    if (score !== undefined && score > (scores[incident.id] ?? -1)) setScores({ ...scores, [incident.id]: score })
+  }, [score, scores, setScores, incident.id])
+
   const reset = () => {
     setShown(null)
-    setChoices({})
+    setAnswers(NO_ANSWERS)
     setPaused(false)
   }
   const start = () => {
-    setChoices({})
+    setAnswers(NO_ANSWERS)
     setPaused(false)
     setShown(0)
     requestAnimationFrame(() => scrollTo(runRef.current, 'start'))
@@ -85,35 +92,7 @@ export function Lab() {
   ]
 
   return (
-    <section id="lab" aria-labelledby="lab-title" className="scroll-mt-20">
-      <h2 id="lab-title" className="text-3xl font-semibold sm:text-4xl">
-        Choose an incident
-      </h2>
-      <div role="group" aria-label="Incident" className="mt-6 grid gap-3 md:grid-cols-3">
-        {INCIDENTS.map(({ id, title, summary, system }) => {
-          const selected = id === incident.id
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => {
-                setIncidentId(id)
-                reset()
-              }}
-              className={cn(
-                'flex flex-col rounded-2xl p-6 text-left transition-[background-color,color,border-radius] duration-200',
-                selected ? 'rounded-3xl bg-primary text-primary-foreground' : 'bg-card hover:bg-tonal'
-              )}
-            >
-              <span className="text-sm font-medium opacity-80">{system}</span>
-              <span className="mt-2 font-heading text-2xl leading-tight font-semibold">{title}</span>
-              <span className="mt-2 opacity-90">{summary}</span>
-            </button>
-          )
-        })}
-      </div>
-
+    <section aria-label="Run the incident" className="mt-8">
       <div className="mt-3 grid gap-6 rounded-2xl bg-card p-5 sm:p-6 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
         <div>
           <p className="font-medium">Who works on it?</p>
@@ -133,7 +112,7 @@ export function Lab() {
         <div>
           <p className="font-medium">Safety rules</p>
           <p className="mt-0.5 mb-3 text-sm text-muted-foreground">
-            {config.safety ? 'Agents ask you before they change anything.' : 'Agents run whatever they decide.'}
+            {config.safety ? 'Agents ask you before they change anything.' : 'Agents run whatever they decide, and you only watch.'}
           </p>
           <ButtonGroup
             label="Safety rules"
@@ -229,15 +208,29 @@ export function Lab() {
                     </div>
                   )}
                 </div>
-                <Timeline events={events} working={working} />
+                <Timeline
+                  events={events}
+                  working={working}
+                  hiddenReview={
+                    waiting?.kind === 'decision' && !answers.hints?.includes(waiting.id) ? waiting.id : undefined
+                  }
+                />
               </div>
 
-              <div ref={actionRef} className="scroll-mt-20 scroll-mb-4">
-                {waiting && (
+              <div ref={actionRef} className="scroll-mt-20 scroll-mb-4 max-sm:scroll-mb-24">
+                {waiting?.kind === 'diagnosis' && (
+                  <DiagnosisQuestion causes={incident.causes} onAnswer={(cause) => setAnswers({ ...answers, cause })} />
+                )}
+                {waiting?.kind === 'decision' && (
                   <Approval
+                    key={waiting.id}
                     decision={waiting}
                     reviewed={config.team}
-                    onAnswer={(approved) => setChoices({ ...choices, [waiting.id]: approved })}
+                    hint={answers.hints?.includes(waiting.id) ?? false}
+                    onHint={() => setAnswers({ ...answers, hints: [...(answers.hints ?? []), waiting.id] })}
+                    onAnswer={(approved) =>
+                      setAnswers({ ...answers, choices: { ...answers.choices, [waiting.id]: approved } })
+                    }
                   />
                 )}
               </div>
@@ -245,7 +238,14 @@ export function Lab() {
           </div>
 
           {result && (
-            <Scorecard incident={incident} config={config} choices={choices} events={events} result={result} onRestart={start} />
+            <Scorecard
+              incident={incident}
+              config={config}
+              answers={answers}
+              events={events}
+              result={result}
+              onRestart={start}
+            />
           )}
         </div>
       )}

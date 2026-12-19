@@ -5,10 +5,26 @@ export const cloudBill: Incident = {
   title: 'The cloud bill jumped',
   summary: 'Daily AWS spend went from $410 to $1,960 and nobody knows why.',
   system: 'AWS networking',
+  level: 'Medium',
   alert: 'Cost anomaly: daily spend is $1,960, expected about $410',
   vital: { label: 'Spending $1,960 a day', tone: 'bad' },
   rootCause:
     'A Terraform change removed the private route table from the S3 gateway endpoint. Traffic to S3, which had been free, went through the NAT gateway at $0.045 per GB.',
+  causes: [
+    {
+      text: 'A network change sent S3 traffic through the NAT gateway',
+      right: true,
+      why: 'The traffic goes to S3, which is free through its own endpoint, and the route tables changed the same day.'
+    },
+    {
+      text: 'The search job started copying far more data',
+      why: 'Nothing about the job changed on Dec 15. What changed was the network.'
+    },
+    {
+      text: 'AWS raised its NAT gateway price',
+      why: 'The bill rose because of the number of bytes, not the price of each one.'
+    }
+  ],
   flow: [
     {
       kind: 'step',
@@ -131,6 +147,7 @@ everything else     $130     $132     $131`,
         }
       ]
     },
+    { kind: 'diagnosis' },
     {
       kind: 'step',
       agent: 'tracker',

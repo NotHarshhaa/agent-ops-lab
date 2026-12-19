@@ -21,7 +21,7 @@ export default function OpengraphImage() {
       >
         <div style={{ display: 'flex', fontSize: 34, color: '#17474d' }}>Harshhaa Vardhan Reddy</div>
         <div style={{ display: 'flex', fontSize: 92, lineHeight: 1.05, letterSpacing: -2 }}>
-          Put AI agents on call and see what they do
+          Check a command before your AI agent runs it
         </div>
         <div
           style={{

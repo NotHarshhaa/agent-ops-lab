@@ -5,10 +5,26 @@ export const crashLoop: Incident = {
   title: 'Checkout keeps crashing',
   summary: 'Pods restart every few minutes and some orders fail.',
   system: 'Kubernetes',
+  level: 'Easier',
   alert: 'checkout-api: 18% of requests returning 5xx for 6 minutes',
   vital: { label: '18% of checkouts failing', tone: 'bad' },
   rootCause:
     'Release v2.14 added a cart cache that never removes old entries. Memory grew until Kubernetes killed each pod at its 256 MiB limit.',
+  causes: [
+    {
+      text: 'A traffic spike needs more memory than the pods have',
+      why: 'The request rate stayed flat while memory climbed.'
+    },
+    {
+      text: 'The new release holds on to memory',
+      right: true,
+      why: 'Memory climbs from every restart with flat traffic, and it began with v2.14.'
+    },
+    {
+      text: 'The nodes are running out of memory and killing pods',
+      why: 'Each container was killed at its own 256 MiB limit. A full node would evict pods instead.'
+    }
+  ],
   flow: [
     {
       kind: 'step',
@@ -67,6 +83,7 @@ request rate    flat`,
       reads: 1600,
       seconds: 16
     },
+    { kind: 'diagnosis' },
     {
       kind: 'handoff',
       from: 'investigator',

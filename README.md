@@ -48,3 +48,9 @@ Step times and output sizes are estimates written into each script. Tokens and c
 1. Create a file in `src/lib/incidents` that exports an `Incident`. The types are in `src/lib/types.ts`.
 2. Give it one blocked action, one `diagnosis` step, and both good and bad decisions. Vary the order, so the answers can't be guessed.
 3. Add it to the list in `src/lib/incidents/index.ts`. The tests check its shape, and that the checker agrees with its commands.
+
+## How the design works
+
+The interface follows [Material Design 3 Expressive](https://m3.material.io). The components are small React files in `src/components/m3`, with their styles in `src/styles/components.css`.
+
+Colors use the Material roles, such as `bg-primary-container` with `text-on-primary-container`. The four schemes in `src/styles/palettes.css` were generated with `@material/material-color-utilities`. Icons are Material Symbols Rounded, copied into `icon.tsx` one by one to keep the page small.

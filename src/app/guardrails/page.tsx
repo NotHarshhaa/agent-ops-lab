@@ -14,9 +14,9 @@ export default async function Page() {
   // Read at build time, so the hook people download contains exactly the code this site runs.
   const engine = await readFile(path.join(process.cwd(), 'src/lib/guard/engine.mjs'), 'utf8')
   return (
-    <main className="site-shell pt-6 pb-16 sm:pt-10">
-      <h1 className="text-4xl font-semibold sm:text-5xl">Guardrails for your agent</h1>
-      <p className="mt-3 max-w-[62ch] text-lg text-muted-foreground">
+    <main className="page grow pt-6 pb-16 sm:pt-8">
+      <h1 className="type-display">Guardrails for your agent</h1>
+      <p className="mt-3 max-w-[62ch] text-lg text-on-surface-variant">
         Decide what an agent may never do and what needs a yes from you. Then download the files that enforce it.
       </p>
       <Guardrails engine={engine} />

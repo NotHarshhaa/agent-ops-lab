@@ -23,7 +23,13 @@ function line(event: LabEvent): string | null {
 }
 
 /** A postmortem in Markdown, filled in from the run. */
-export function postmortem(incident: Incident, config: Config, events: LabEvent[], result: Result): string {
+export function postmortem(
+  incident: Incident,
+  config: Config,
+  events: LabEvent[],
+  result: Result,
+  startedAt: Date
+): string {
   const timeline = events.flatMap((event) => {
     const text = line(event)
     return text ? [`| ${formatSeconds(event.totals.seconds)} | ${text.replaceAll('|', '\\|')} |`] : []
@@ -38,6 +44,7 @@ export function postmortem(incident: Incident, config: Config, events: LabEvent[
 | | |
 | --- | --- |
 | Status | ${result.resolved ? 'Resolved' : 'Handed over, not resolved'} |
+| Started | ${startedAt.toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })} |
 | Duration | ${formatSeconds(result.totals.seconds)} |
 | System | ${incident.system} |
 | Handled by | ${config.team ? 'A team of agents' : 'One agent'}, safety rules ${config.safety ? 'on' : 'off'} |

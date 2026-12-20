@@ -1,11 +1,15 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CircleAlert, FastForward, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { AGENTS, AgentBadge } from '@/components/agents'
 import { Approval } from '@/components/approval'
 import { DiagnosisQuestion } from '@/components/diagnosis'
-import { ButtonGroup } from '@/components/button-group'
+import { Button, IconButton } from '@/components/m3/button'
+import { ButtonGroup } from '@/components/m3/button-group'
+import { Dialog } from '@/components/m3/dialog'
+import { Icon, type IconName } from '@/components/m3/icon'
+import { LinearProgress } from '@/components/m3/progress'
+import { ScoreRules } from '@/components/notes'
 import { Scorecard } from '@/components/scorecard'
 import { Timeline } from '@/components/timeline'
 import { formatCost, formatSeconds, formatTokens } from '@/lib/format'
@@ -15,10 +19,22 @@ import type { AgentId, Answers, Config, Incident, Tone } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const TEAM: AgentId[] = ['triage', 'investigator', 'tracker', 'fixer', 'reviewer']
-const TONES: Record<Tone, string> = {
-  bad: 'bg-error-container text-error-container-foreground',
-  warn: 'bg-warning-container text-warning-container-foreground',
-  good: 'bg-primary-container text-primary-container-foreground'
+const TONES: Record<Tone, { card: string; mark: string; icon: IconName }> = {
+  bad: {
+    card: 'bg-error-container text-on-error-container',
+    mark: 'shape-cookie-12 bg-error text-on-error',
+    icon: 'siren_fill'
+  },
+  warn: {
+    card: 'bg-warning-container text-on-warning-container',
+    mark: 'shape-sunny bg-warning text-on-warning',
+    icon: 'warning_fill'
+  },
+  good: {
+    card: 'bg-success-container text-on-success-container',
+    mark: 'shape-cookie-9 bg-success text-on-success',
+    icon: 'check'
+  }
 }
 const NO_ANSWERS: Answers = { choices: {} }
 const STEP_MS = { normal: 1500, fast: 450 }
@@ -36,6 +52,11 @@ export function Lab({ incident }: { incident: Incident }) {
   const [shown, setShown] = useState<number | null>(null)
   const [paused, setPaused] = useState(false)
   const [fast, setFast] = useState(false)
+  /** A setup the visitor picked during a run. It waits for them to confirm. */
+  const [pending, setPending] = useState<Partial<Config> | null>(null)
+  const [rules, setRules] = useState(false)
+  /** The run waits while a dialog covers it. */
+  const reading = pending !== null || rules
   const runRef = useRef<HTMLDivElement>(null)
   const actionRef = useRef<HTMLDivElement>(null)
 
@@ -52,10 +73,10 @@ export function Lab({ incident }: { incident: Incident }) {
   const working = started && !caughtUp && !paused ? run.events[events.length]?.agent : undefined
 
   useEffect(() => {
-    if (!started || caughtUp || paused) return
+    if (!started || caughtUp || paused || reading) return
     const timer = setTimeout(() => setShown((n) => (n ?? 0) + 1), fast ? STEP_MS.fast : STEP_MS.normal)
     return () => clearTimeout(timer)
-  }, [started, caughtUp, paused, fast, shown])
+  }, [started, caughtUp, paused, reading, fast, shown])
 
   const needsVisitor = Boolean(waiting || result)
   useEffect(() => {
@@ -79,24 +100,29 @@ export function Lab({ incident }: { incident: Incident }) {
     setShown(0)
     requestAnimationFrame(() => scrollTo(runRef.current, 'start'))
   }
-  const change = (next: Partial<Config>) => {
+  const apply = (next: Partial<Config>) => {
     setConfig((current) => ({ ...current, ...next }))
     reset()
   }
+  const change = (next: Partial<Config>) => {
+    if (started && !result) setPending(next)
+    else apply(next)
+  }
 
-  const meters = [
-    { label: 'Time', value: formatSeconds(totals?.seconds ?? 0) },
-    { label: 'Model calls', value: String(totals?.calls ?? 0) },
-    { label: 'Tokens', value: formatTokens((totals?.tokensIn ?? 0) + (totals?.tokensOut ?? 0)) },
-    { label: 'Example cost', value: formatCost(totals?.cost ?? 0) }
+  const tone = TONES[vital.tone]
+  const meters: { label: string; icon: IconName; value: string }[] = [
+    { label: 'Time', icon: 'schedule', value: formatSeconds(totals?.seconds ?? 0) },
+    { label: 'Model calls', icon: 'bolt', value: String(totals?.calls ?? 0) },
+    { label: 'Tokens', icon: 'token', value: formatTokens((totals?.tokensIn ?? 0) + (totals?.tokensOut ?? 0)) },
+    { label: 'Example cost', icon: 'payments', value: formatCost(totals?.cost ?? 0) }
   ]
 
   return (
     <section aria-label="Run the incident" className="mt-8">
-      <div className="mt-3 grid gap-6 rounded-2xl bg-card p-5 sm:p-6 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+      <div className="grid gap-6 rounded-2xl bg-surface-container-low p-5 sm:p-6 lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-10">
         <div>
-          <p className="font-medium">Who works on it?</p>
-          <p className="mt-0.5 mb-3 text-sm text-muted-foreground">
+          <p className="type-title-md">Who works on it?</p>
+          <p className="type-body-md mt-0.5 mb-3 text-on-surface-variant">
             {config.team ? 'Five specialists pass work to each other.' : 'One agent does every job alone.'}
           </p>
           <ButtonGroup
@@ -106,34 +132,72 @@ export function Lab({ incident }: { incident: Incident }) {
               { value: 'solo', label: 'One agent' }
             ]}
             value={config.team ? 'team' : 'solo'}
-            onChange={(value) => change({ team: value === 'team' })}
+            onChange={(value) => {
+              if ((value === 'team') !== config.team) change({ team: value === 'team' })
+            }}
           />
         </div>
-        <div>
-          <p className="font-medium">Safety rules</p>
-          <p className="mt-0.5 mb-3 text-sm text-muted-foreground">
-            {config.safety ? 'Agents ask you before they change anything.' : 'Agents run whatever they decide, and you only watch.'}
-          </p>
-          <ButtonGroup
-            label="Safety rules"
-            options={[
-              { value: 'on', label: 'On' },
-              { value: 'off', label: 'Off' }
-            ]}
-            value={config.safety ? 'on' : 'off'}
-            onChange={(value) => change({ safety: value === 'on' })}
+        <label className="flex cursor-pointer items-center justify-between gap-6 rounded-lg bg-surface-container-high px-5 py-4">
+          <span>
+            <span className="type-title-md block">Safety rules</span>
+            <span className="type-body-md mt-0.5 block text-on-surface-variant">
+              {config.safety
+                ? 'Agents ask you before they change anything.'
+                : 'Agents run whatever they decide, and you only watch.'}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={config.safety}
+            onChange={(event) => change({ safety: event.target.checked })}
+            className="switch"
           />
+        </label>
+        <div className="flex flex-wrap items-center gap-2 lg:flex-col">
+          <Button size="lg" icon={started ? 'restart_alt' : 'play_arrow'} onClick={start} className="max-sm:w-full">
+            {started ? 'Start again' : 'Start the incident'}
+          </Button>
+          <Button variant="text" icon="info" onClick={() => setRules(true)}>
+            How scoring works
+          </Button>
         </div>
-        <button type="button" onClick={start} className="button">
-          {started ? <RotateCcw aria-hidden /> : <Play aria-hidden />}
-          {started ? 'Start again' : 'Start the incident'}
-        </button>
       </div>
+
+      <Dialog sheet open={rules} onClose={() => setRules(false)} title="How the score works">
+        <ScoreRules />
+      </Dialog>
+      <Dialog
+        open={pending !== null}
+        onClose={() => setPending(null)}
+        title="Start over?"
+        icon="restart_alt"
+        actions={
+          <>
+            <Button variant="text" onClick={() => setPending(null)}>
+              Keep playing
+            </Button>
+            <Button
+              variant="text"
+              onClick={() => {
+                if (pending) apply(pending)
+                setPending(null)
+              }}
+            >
+              Change and start over
+            </Button>
+          </>
+        }
+      >
+        <p className="max-w-[44ch] text-on-surface-variant">
+          Changing the setup ends this run, and your decisions in it are lost.
+        </p>
+      </Dialog>
 
       {started && (
         <div ref={runRef} className="mt-10 scroll-mt-20">
-          <div className="flex items-start gap-3 rounded-2xl bg-error-container p-5 text-error-container-foreground">
-            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+          <div className="flex items-start gap-3 rounded-2xl bg-error-container p-5 text-on-error-container">
+            <Icon name="notifications_active" />
             <p className="min-w-0 wrap-anywhere">
               <span className="font-medium">Alert: </span>
               {incident.alert}
@@ -142,28 +206,36 @@ export function Lab({ incident }: { incident: Incident }) {
 
           <div className="mt-3 grid gap-3 lg:grid-cols-[18rem_minmax(0,1fr)]">
             <aside aria-label="Run status" className="flex flex-col gap-3 lg:sticky lg:top-20 lg:self-start">
-              <div className={cn('rounded-2xl p-5 transition-colors duration-500', TONES[vital.tone])}>
-                <p className="text-sm">Right now</p>
-                <p className="mt-1 text-xl leading-snug font-semibold">{vital.label}</p>
+              <div className={cn('flex items-center gap-4 rounded-2xl p-5 transition-colors duration-500', tone.card)}>
+                <span className={cn('grid size-12 shrink-0 place-items-center', tone.mark)}>
+                  <Icon name={tone.icon} />
+                </span>
+                <div className="min-w-0">
+                  <p className="type-label-lg">Right now</p>
+                  <p className="type-title-lg">{vital.label}</p>
+                </div>
               </div>
-              <dl className="group-list grid-cols-4 lg:grid-cols-2">
-                {meters.map(({ label, value }) => (
-                  <div key={label} className="flex flex-col-reverse justify-end px-2.5 py-3.5 max-lg:text-center lg:p-4">
-                    <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>
+              <dl className="grid grid-cols-4 gap-1 rounded-2xl bg-surface-container-low p-2 lg:grid-cols-2">
+                {meters.map(({ label, value, icon }) => (
+                  <div key={label} className="flex flex-col-reverse justify-end px-1 py-2.5 max-lg:text-center lg:px-3">
+                    <dt className="type-label-md flex items-center gap-1 text-on-surface-variant max-lg:justify-center">
+                      <Icon name={icon} className="size-4 max-sm:hidden" />
+                      {label}
+                    </dt>
                     <dd className="font-semibold tabular-nums sm:text-xl">{value}</dd>
                   </div>
                 ))}
               </dl>
-              <ul aria-label="Agents" className="group-list max-lg:hidden">
+              <ul aria-label="Agents" className="list max-lg:hidden">
                 {(config.team ? TEAM : (['solo'] as const)).map((id) => (
                   <li
                     key={id}
-                    className={cn('flex items-center gap-3 p-3.5 transition-colors', working === id && 'bg-tonal')}
+                    className={cn('flex items-center gap-3 p-3.5 transition-colors', working === id && 'bg-secondary-container')}
                   >
                     <AgentBadge id={id} working={working === id} />
                     <div className="min-w-0">
                       <p className="leading-snug font-medium">{AGENTS[id].name}</p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-on-surface-variant">
                         {working === id ? 'Working…' : AGENTS[id].job}
                       </p>
                     </div>
@@ -173,40 +245,14 @@ export function Lab({ incident }: { incident: Incident }) {
             </aside>
 
             <div className="min-w-0 space-y-3">
-              <div className="overflow-hidden rounded-2xl bg-card">
-                <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 px-5 py-2.5">
-                  <h3 className="text-lg font-semibold">What the agents are doing</h3>
-                  {!caughtUp && (
-                    <div className="flex gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setPaused(!paused)}
-                        className="button button-tonal min-h-11 px-4 text-sm"
-                      >
-                        {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
-                        {paused ? 'Resume' : 'Pause'}
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={fast}
-                        onClick={() => setFast(!fast)}
-                        aria-label="Play faster"
-                        title="Play faster"
-                        className={cn('button min-h-11 w-11 px-0', !fast && 'button-tonal')}
-                      >
-                        <FastForward aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShown(run.events.length)}
-                        aria-label="Skip to the next decision or the end"
-                        title="Skip to the next decision or the end"
-                        className="button button-tonal min-h-11 w-11 px-0"
-                      >
-                        <SkipForward aria-hidden />
-                      </button>
-                    </div>
-                  )}
+              <div className="relative overflow-hidden rounded-2xl bg-surface-container-low">
+                <div className="px-5 pt-4 pb-3 sm:px-6">
+                  <h3 className="type-title-lg mb-2">What the agents are doing</h3>
+                  <LinearProgress
+                    label="Progress to your next decision"
+                    value={events.length / run.events.length}
+                    flat={caughtUp || paused}
+                  />
                 </div>
                 <Timeline
                   events={events}
@@ -215,6 +261,33 @@ export function Lab({ incident }: { incident: Incident }) {
                     waiting?.kind === 'decision' && !answers.hints?.includes(waiting.id) ? waiting.id : undefined
                   }
                 />
+                {!caughtUp && (
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
+                    <div role="toolbar" aria-label="Playback" className="toolbar">
+                      <IconButton
+                        icon="fast_forward"
+                        label="Play faster"
+                        tip="top"
+                        aria-pressed={fast}
+                        onClick={() => setFast(!fast)}
+                      />
+                      <IconButton
+                        icon={paused ? 'play_arrow' : 'pause'}
+                        label={paused ? 'Resume' : 'Pause'}
+                        tip="top"
+                        variant="filled"
+                        onClick={() => setPaused(!paused)}
+                        className="w-16 text-on-primary"
+                      />
+                      <IconButton
+                        icon="skip_next"
+                        label="Skip to your next decision"
+                        tip="top"
+                        onClick={() => setShown(run.events.length)}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div ref={actionRef} className="scroll-mt-20 scroll-mb-4 max-sm:scroll-mb-24">

@@ -8,13 +8,13 @@ const SITES = [
 
 export function SiteFooter() {
   return (
-    <footer className="site-shell max-sm:pb-24">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border py-6 text-muted-foreground">
+    <footer className="page max-sm:pb-24">
+      <div className="type-body-md flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t py-5 text-on-surface-variant">
         <p>Built by Harshhaa Vardhan Reddy</p>
-        <ul className="flex flex-wrap gap-x-5">
+        <ul className="-mx-3 flex flex-wrap">
           {SITES.map(({ label, url }) => (
             <li key={url}>
-              <a href={url} className="inline-flex min-h-11 items-center hover:text-foreground hover:underline">
+              <a href={url} className="btn state btn-text">
                 {label}
               </a>
             </li>

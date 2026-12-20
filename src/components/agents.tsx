@@ -1,55 +1,60 @@
-import { Bot, GitCompare, Search, ShieldCheck, Siren, Wrench, type LucideIcon } from 'lucide-react'
+import { Icon, type IconName } from '@/components/m3/icon'
 import { AGENT_NAMES } from '@/lib/agent-names'
 import type { AgentId } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-export const AGENTS: Record<AgentId, { name: string; job: string; icon: LucideIcon; shape: string; ink: string }> = {
+export const AGENTS: Record<AgentId, { name: string; job: string; icon: IconName; shape: string; ink: string }> = {
   triage: {
     name: AGENT_NAMES.triage,
     job: 'Sizes up the problem',
-    icon: Siren,
-    shape: 'bg-warning-container',
-    ink: 'text-warning-container-foreground'
+    icon: 'siren_fill',
+    shape: 'shape-sunny bg-warning-container',
+    ink: 'text-on-warning-container'
   },
   investigator: {
     name: AGENT_NAMES.investigator,
     job: 'Reads logs and metrics',
-    icon: Search,
-    shape: 'bg-primary-container',
-    ink: 'text-primary-container-foreground'
+    icon: 'search',
+    shape: 'shape-cookie-9 bg-primary-container',
+    ink: 'text-on-primary-container'
   },
   tracker: {
     name: AGENT_NAMES.tracker,
     job: 'Checks what changed',
-    icon: GitCompare,
-    shape: 'bg-tertiary-container',
-    ink: 'text-tertiary-container-foreground'
+    icon: 'difference',
+    shape: 'shape-cookie-4 bg-tertiary-container',
+    ink: 'text-on-tertiary-container'
   },
   fixer: {
     name: AGENT_NAMES.fixer,
     job: 'Suggests and runs fixes',
-    icon: Wrench,
-    shape: 'bg-primary',
-    ink: 'text-primary-foreground'
+    icon: 'build_fill',
+    shape: 'shape-cookie-7 bg-primary',
+    ink: 'text-on-primary'
   },
   reviewer: {
     name: AGENT_NAMES.reviewer,
     job: 'Questions every fix',
-    icon: ShieldCheck,
-    shape: 'bg-foreground',
-    ink: 'text-background'
+    icon: 'verified_user_fill',
+    shape: 'shape-cookie-12 bg-tertiary',
+    ink: 'text-on-tertiary'
   },
-  solo: { name: AGENT_NAMES.solo, job: 'Does every job', icon: Bot, shape: 'bg-primary', ink: 'text-primary-foreground' }
+  solo: {
+    name: AGENT_NAMES.solo,
+    job: 'Does every job',
+    icon: 'smart_toy_fill',
+    shape: 'shape-cookie-9 bg-primary',
+    ink: 'text-on-primary'
+  }
 }
 
+/** The agent's icon on its own shape. While it works, the shape is a loading indicator. */
 export function AgentBadge({ id, working }: { id: AgentId; working?: boolean }) {
-  const { icon: Icon, shape, ink } = AGENTS[id]
+  const { icon, shape, ink } = AGENTS[id]
   return (
-    <span aria-hidden className="relative grid size-10 shrink-0 place-items-center">
-      <span
-        className={cn('absolute inset-0 shape-cookie', shape, working && 'motion-safe:animate-[spin_5s_linear_infinite]')}
-      />
-      <Icon className={cn('relative size-5', ink)} />
+    <span aria-hidden className="relative grid size-11 shrink-0 place-items-center">
+      <span className={cn('absolute inset-0', shape, working && 'shape-morph')} />
+      <Icon name={icon} className={cn('relative size-5', ink)} />
     </span>
   )
 }

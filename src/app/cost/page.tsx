@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <main className="site-shell pt-6 pb-16 sm:pt-10">
-      <h1 className="text-4xl font-semibold sm:text-5xl">What will an agent cost?</h1>
-      <p className="mt-3 max-w-[62ch] text-lg text-muted-foreground">
+    <main className="page grow pt-6 pb-16 sm:pt-8">
+      <h1 className="type-display">What will an agent cost?</h1>
+      <p className="mt-3 max-w-[62ch] text-lg text-on-surface-variant">
         Every step sends the whole conversation again, so a long task costs more per step than a short one.
       </p>
       <CostCalculator />

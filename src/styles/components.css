@@ -1,0 +1,985 @@
+/* Material 3 Expressive components. They sit in the components layer, so utilities can adjust them. */
+@layer components {
+  /* State layer: a wash of the content colour. ripple.tsx animates the same pseudo-element on press. */
+  .state {
+    position: relative;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background-color: currentColor;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--effects);
+    }
+    @media (hover: hover) {
+      &:hover::before {
+        opacity: 0.08;
+      }
+    }
+    &:focus-visible::before {
+      opacity: 0.1;
+    }
+    &:disabled::before {
+      opacity: 0;
+    }
+  }
+
+  /* Plain tooltip, for icon buttons. The button's aria-label carries the same text. */
+  @media (hover: hover) {
+    [data-tip]::after {
+      content: attr(data-tip);
+      position: absolute;
+      z-index: 60;
+      top: calc(100% + 0.375rem);
+      left: 50%;
+      translate: -50% 0;
+      width: max-content;
+      max-width: 14rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.25rem;
+      background-color: var(--inverse-surface);
+      color: var(--inverse-on-surface);
+      font: 400 0.75rem/1rem var(--font-google-sans), sans-serif;
+      white-space: normal;
+      text-align: center;
+      opacity: 0;
+      scale: 0.9;
+      pointer-events: none;
+      transition:
+        opacity var(--effects),
+        scale var(--effects);
+    }
+    [data-tip-side='top']::after {
+      top: auto;
+      bottom: calc(100% + 0.375rem);
+    }
+    [data-tip-side='end']::after {
+      left: auto;
+      right: 0;
+      translate: none;
+    }
+    [data-tip]:hover::after,
+    [data-tip]:focus-visible::after {
+      opacity: 1;
+      scale: 1;
+      transition-delay: 400ms;
+    }
+    [data-tip][aria-expanded='true']::after {
+      opacity: 0;
+    }
+  }
+
+  /* Buttons: pills whose corners tighten while pressed */
+  .btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    transition:
+      border-radius var(--spring-fast),
+      background-color var(--effects),
+      color var(--effects),
+      box-shadow var(--effects);
+
+    & > svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+    &:active {
+      border-radius: 0.5rem;
+    }
+    &:disabled {
+      cursor: not-allowed;
+      background-color: color-mix(in oklab, var(--on-surface) 10%, transparent);
+      color: color-mix(in oklab, var(--on-surface) 45%, transparent);
+      box-shadow: none;
+    }
+    @media (pointer: coarse) {
+      min-height: 3rem;
+      border-radius: 1.5rem;
+    }
+  }
+  .btn-lg {
+    min-height: 3.5rem;
+    padding: 0 1.5rem;
+    border-radius: 1.75rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    & > svg {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+    &:active {
+      border-radius: 0.75rem;
+    }
+  }
+  .btn-filled {
+    background-color: var(--primary);
+    color: var(--on-primary);
+    @media (hover: hover) {
+      &:hover:enabled {
+        box-shadow: var(--elevation-1);
+      }
+    }
+  }
+  .btn-tonal {
+    background-color: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+  .btn-elevated {
+    background-color: var(--surface-container-low);
+    color: var(--primary);
+    box-shadow: var(--elevation-1);
+  }
+  .btn-outlined {
+    box-shadow: inset 0 0 0 1px var(--outline);
+    color: var(--on-surface-variant);
+  }
+  .btn-text {
+    padding: 0 0.75rem;
+    color: var(--primary);
+  }
+
+  .icon-btn {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 1.25rem;
+    color: var(--on-surface-variant);
+    transition:
+      border-radius var(--spring-fast),
+      background-color var(--effects),
+      color var(--effects);
+    & > svg {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+    &:active {
+      border-radius: 0.5rem;
+    }
+    /* Selected toggle buttons turn square */
+    &[aria-pressed='true'] {
+      border-radius: 0.75rem;
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.38;
+    }
+    @media (pointer: coarse) {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 1.5rem;
+    }
+  }
+  .icon-btn-tonal {
+    background-color: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+  .icon-btn-filled {
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
+
+  /* Split button: two joined halves. The inner corners open up when the menu is open. */
+  .split {
+    position: relative;
+    display: inline-flex;
+    gap: 2px;
+    & > .btn:first-child {
+      border-start-end-radius: 0.25rem;
+      border-end-end-radius: 0.25rem;
+    }
+    & .split-menu {
+      padding: 0 0.75rem;
+      border-start-start-radius: 0.25rem;
+      border-end-start-radius: 0.25rem;
+      & > svg {
+        transition: rotate var(--spring-fast);
+      }
+      &[aria-expanded='true'] {
+        border-radius: 1.5rem;
+        & > svg {
+          rotate: 180deg;
+        }
+      }
+    }
+  }
+
+  /* Connected button group: the selected button becomes a full pill */
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    & > button {
+      min-height: 2.5rem;
+      padding: 0 1rem;
+      border-radius: 0.5rem;
+      background-color: var(--secondary-container);
+      color: var(--on-secondary-container);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition:
+        border-radius var(--spring-fast),
+        background-color var(--effects),
+        color var(--effects);
+      &:first-child {
+        border-start-start-radius: 1.25rem;
+        border-end-start-radius: 1.25rem;
+      }
+      &:last-child {
+        border-start-end-radius: 1.25rem;
+        border-end-end-radius: 1.25rem;
+      }
+      &:active {
+        border-radius: 0.375rem;
+      }
+      &[aria-pressed='true'] {
+        border-radius: 1.5rem;
+        background-color: var(--primary);
+        color: var(--on-primary);
+      }
+      @media (pointer: coarse) {
+        min-height: 3rem;
+      }
+    }
+  }
+
+  .fab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-width: 3.5rem;
+    height: 3.5rem;
+    padding: 0 1rem;
+    border-radius: 1rem;
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+    box-shadow: var(--elevation-3);
+    font-weight: 500;
+    transition:
+      border-radius var(--spring-fast),
+      background-color var(--effects),
+      color var(--effects);
+    & > svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      transition: rotate var(--spring-fast);
+    }
+    &:active {
+      border-radius: 1.5rem;
+    }
+    &[aria-expanded='true'] {
+      border-radius: 1.75rem;
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+  }
+  .fab-place {
+    position: fixed;
+    z-index: 30;
+    right: 1rem;
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+    @media (width >= 37.5rem) {
+      right: 1.5rem;
+      bottom: 1.5rem;
+    }
+  }
+
+  .menu {
+    position: absolute;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 12rem;
+    width: max-content;
+    max-width: min(20rem, calc(100vw - 2rem));
+    padding: 0.25rem;
+    border-radius: 1rem;
+    background-color: var(--surface-container-low);
+    color: var(--on-surface);
+    box-shadow: var(--elevation-2);
+    animation: menu-in var(--spring-fast);
+    & > button {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-height: 3rem;
+      padding: 0 0.75rem;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-align: start;
+      & > svg {
+        width: 1.25rem;
+        height: 1.25rem;
+        flex-shrink: 0;
+        color: var(--on-surface-variant);
+      }
+      &[aria-checked='true'] {
+        background-color: var(--tertiary-container);
+        color: var(--on-tertiary-container);
+      }
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+    }
+  }
+  /* FAB menu: separate pills that rise from the button */
+  .fab-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.5rem);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    & > button {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      height: 3.5rem;
+      padding: 0 1.5rem;
+      border-radius: 1.75rem;
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 500;
+      white-space: nowrap;
+      animation: fab-item-in var(--spring) backwards;
+      & > svg {
+        width: 1.5rem;
+        height: 1.5rem;
+      }
+      &:nth-last-child(2) {
+        animation-delay: 40ms;
+      }
+      &:nth-last-child(3) {
+        animation-delay: 80ms;
+      }
+    }
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2rem;
+    padding: 0 0.875rem;
+    border-radius: 0.5rem;
+    box-shadow: inset 0 0 0 1px var(--outline-variant);
+    color: var(--on-surface-variant);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition:
+      border-radius var(--spring-fast),
+      background-color var(--effects),
+      color var(--effects);
+    & > svg {
+      width: 1.125rem;
+      height: 1.125rem;
+      margin-inline-start: -0.375rem;
+    }
+    &[aria-pressed='true'] {
+      border-radius: 1rem;
+      box-shadow: none;
+      background-color: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+      &[aria-pressed='true'] {
+        border-radius: 1.375rem;
+      }
+    }
+  }
+
+  .badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 0.25rem;
+    border-radius: 0.5rem;
+    background-color: var(--error);
+    color: var(--on-error);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Segmented list: rows with hairline gaps inside one rounded outline */
+  .list {
+    display: grid;
+    gap: 2px;
+    & > * {
+      min-width: 0;
+      border-radius: 0.25rem;
+      background-color: var(--surface-container-low);
+    }
+    & > :first-child {
+      border-start-start-radius: 1.25rem;
+      border-start-end-radius: 1.25rem;
+    }
+    & > :last-child {
+      border-end-start-radius: 1.25rem;
+      border-end-end-radius: 1.25rem;
+    }
+    & :focus-visible {
+      outline-offset: -3px;
+    }
+  }
+
+  /* Selection controls are native inputs, so forms and keyboards work as usual */
+  .checkbox,
+  .radio {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    display: inline-grid;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 2px solid var(--on-surface-variant);
+    border-radius: 2px;
+    cursor: pointer;
+    transition:
+      background-color var(--effects),
+      border-color var(--effects);
+    &::after {
+      content: '';
+      scale: 0;
+      transition: scale var(--spring-fast);
+    }
+    &:checked {
+      border-color: var(--primary);
+      &::after {
+        scale: 1;
+      }
+    }
+  }
+  .checkbox {
+    &:checked {
+      background-color: var(--primary);
+    }
+    &::after {
+      width: 0.75rem;
+      height: 0.75rem;
+      background-color: var(--on-primary);
+      clip-path: polygon(14% 44%, 0 58%, 38% 96%, 100% 26%, 86% 12%, 38% 68%);
+    }
+  }
+  .radio {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    &::after {
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 50%;
+      background-color: var(--primary);
+    }
+  }
+
+  .switch {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 3.25rem;
+    height: 2rem;
+    border: 2px solid var(--outline);
+    border-radius: 1rem;
+    background-color: var(--surface-container-highest);
+    cursor: pointer;
+    transition:
+      background-color var(--effects),
+      border-color var(--effects);
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0.375rem;
+      width: 1rem;
+      height: 1rem;
+      translate: 0 -50%;
+      border-radius: 1rem;
+      background-color: var(--outline);
+      transition:
+        left var(--spring-fast),
+        width var(--spring-fast),
+        height var(--spring-fast),
+        background-color var(--effects);
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 0.4375rem;
+      width: 0.75rem;
+      height: 0.75rem;
+      translate: 0 -50%;
+      background-color: var(--primary);
+      opacity: 0;
+      clip-path: polygon(14% 44%, 0 58%, 38% 96%, 100% 26%, 86% 12%, 38% 68%);
+      transition: opacity var(--effects);
+    }
+    &:active::before {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+    &:checked {
+      border-color: var(--primary);
+      background-color: var(--primary);
+      &::before {
+        left: 1.375rem;
+        width: 1.5rem;
+        height: 1.5rem;
+        background-color: var(--on-primary);
+      }
+      &::after {
+        opacity: 1;
+      }
+    }
+  }
+
+  /* Slider: a thick track, split around a thin handle. --p is the position from 0 to 1. */
+  .slider {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    background: none;
+    cursor: pointer;
+    touch-action: pan-y;
+    --at: calc(0.125rem + var(--p) * (100% - 0.25rem));
+    --track: linear-gradient(
+      to right,
+      var(--primary) calc(var(--at) - 0.5rem),
+      transparent calc(var(--at) - 0.5rem) calc(var(--at) + 0.5rem),
+      var(--secondary-container) calc(var(--at) + 0.5rem)
+    );
+    &::-webkit-slider-runnable-track {
+      height: 1rem;
+      border-radius: 0.5rem;
+      background: var(--track);
+    }
+    &::-moz-range-track {
+      height: 1rem;
+      border-radius: 0.5rem;
+      background: var(--track);
+    }
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 0.25rem;
+      height: 2.75rem;
+      margin-top: -0.875rem;
+      border-radius: 2px;
+      background-color: var(--primary);
+      transition: scale var(--spring-fast);
+    }
+    &::-moz-range-thumb {
+      width: 0.25rem;
+      height: 2.75rem;
+      border: 0;
+      border-radius: 2px;
+      background-color: var(--primary);
+    }
+    &:active::-webkit-slider-thumb {
+      scale: 0.5 1;
+    }
+  }
+  .slider-value {
+    position: absolute;
+    bottom: 100%;
+    left: calc(0.125rem + var(--p) * (100% - 0.25rem));
+    translate: -50% 0;
+    padding: 0.625rem 0.875rem;
+    border-radius: 1.5rem;
+    background-color: var(--inverse-surface);
+    color: var(--inverse-on-surface);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    scale: 0.6;
+    transform-origin: bottom;
+    pointer-events: none;
+    transition:
+      opacity var(--effects),
+      scale var(--spring-fast);
+  }
+  .slider:active + .slider-value,
+  .slider:focus-visible + .slider-value {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* Filled text field with its label inside the container */
+  .field {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.25rem 0.25rem 0 0;
+    background-color: var(--surface-container-highest);
+    box-shadow: inset 0 -1px 0 var(--on-surface-variant);
+    transition: box-shadow var(--effects);
+    & > label {
+      padding: 0.5rem 1rem 0;
+      color: var(--on-surface-variant);
+      font-size: 0.75rem;
+      line-height: 1rem;
+    }
+    & > input,
+    & > textarea {
+      width: 100%;
+      min-height: 2rem;
+      padding: 0 1rem 0.5rem;
+      background: none;
+      outline: none;
+    }
+    &:hover {
+      box-shadow: inset 0 -1px 0 var(--on-surface);
+    }
+    &:focus-within {
+      box-shadow: inset 0 -3px 0 var(--primary);
+      & > label {
+        color: var(--primary);
+      }
+    }
+  }
+  /* Outlined text field without a visible label, for short numbers */
+  .field-outlined {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-radius: 0.25rem;
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--outline);
+    transition: box-shadow var(--effects);
+    &:hover {
+      box-shadow: inset 0 0 0 1px var(--on-surface);
+    }
+    &:focus {
+      outline: none;
+      box-shadow: inset 0 0 0 3px var(--primary);
+    }
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0 0.5rem 0 1rem;
+    border-radius: 1.75rem;
+    background-color: var(--surface-container-high);
+    color: var(--on-surface-variant);
+    & > svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      flex-shrink: 0;
+    }
+    & > input {
+      flex: 1;
+      min-width: 0;
+      height: 3rem;
+      background: none;
+      color: var(--on-surface);
+      outline: none;
+      &::placeholder {
+        color: var(--on-surface-variant);
+      }
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
+    }
+    &:focus-within {
+      outline: 3px solid var(--secondary);
+      outline-offset: 2px;
+    }
+  }
+
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    box-shadow: inset 0 -1px 0 var(--outline-variant);
+    & > button {
+      flex: 1 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 3rem;
+      padding: 0 1rem;
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      font-weight: 500;
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+      & > svg {
+        width: 1.25rem;
+        height: 1.25rem;
+      }
+      &::after {
+        content: '';
+        position: absolute;
+        inset-inline: 1rem;
+        bottom: 0;
+        height: 3px;
+        border-radius: 3px 3px 0 0;
+        background-color: var(--primary);
+        scale: 0 1;
+        transition: scale var(--spring-fast);
+      }
+      &[aria-selected='true'] {
+        color: var(--primary);
+        &::after {
+          scale: 1;
+        }
+      }
+    }
+  }
+  .tabs-secondary > button {
+    &::after {
+      inset-inline: 0;
+      height: 2px;
+      border-radius: 0;
+    }
+    &[aria-selected='true'] {
+      color: var(--on-surface);
+    }
+  }
+
+  /* Dialogs and sheets are native <dialog> elements, which trap focus and close on Escape */
+  .dialog {
+    margin: auto;
+    width: max-content;
+    min-width: min(17.5rem, calc(100vw - 2rem));
+    max-width: min(35rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 3rem);
+    padding: 1.5rem;
+    border-radius: 1.75rem;
+    background-color: var(--surface-container-high);
+    color: var(--on-surface);
+    opacity: 0;
+    translate: 0 1.5rem;
+    transition:
+      opacity var(--effects),
+      translate var(--spring),
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+    &::backdrop {
+      background-color: rgb(0 0 0 / 0.4);
+      opacity: 0;
+      transition:
+        opacity var(--effects),
+        overlay 200ms allow-discrete,
+        display 200ms allow-discrete;
+    }
+    &[open],
+    &[open]::backdrop {
+      opacity: 1;
+      translate: 0 0;
+    }
+    @starting-style {
+      &[open] {
+        opacity: 0;
+        translate: 0 1.5rem;
+      }
+      &[open]::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+  /* Bottom sheet on phones, side sheet on wider screens */
+  .sheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 85dvh;
+    border-radius: 1.75rem 1.75rem 0 0;
+    background-color: var(--surface-container-low);
+    @media (width >= 52.5rem) {
+      margin: 0 0 0 auto;
+      width: 25rem;
+      height: 100dvh;
+      max-height: none;
+      border-radius: 1.75rem 0 0 1.75rem;
+      translate: 2rem 0;
+      @starting-style {
+        &[open] {
+          translate: 2rem 0;
+        }
+      }
+    }
+  }
+
+  .snackbar {
+    position: fixed;
+    z-index: 70;
+    inset-inline: 1rem;
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    min-width: min(18rem, calc(100vw - 2rem));
+    max-width: 36rem;
+    min-height: 3rem;
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
+    border-radius: 0.5rem;
+    background-color: var(--inverse-surface);
+    color: var(--inverse-on-surface);
+    box-shadow: var(--elevation-3);
+    font-size: 0.875rem;
+    animation: appear var(--spring);
+    @media (width >= 37.5rem) {
+      bottom: 1.5rem;
+    }
+  }
+
+  /* Floating toolbar */
+  .toolbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 4rem;
+    padding: 0 0.5rem;
+    border-radius: 2rem;
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+    box-shadow: var(--elevation-3);
+    & > .icon-btn {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 1.5rem;
+      color: inherit;
+      &[aria-pressed='true'] {
+        border-radius: 0.75rem;
+        color: var(--on-primary);
+      }
+    }
+  }
+
+  /* The app bar takes on a colour once content scrolls under it */
+  .app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background-color: var(--surface);
+    @supports (animation-timeline: scroll()) {
+      animation: app-bar-fill linear both;
+      animation-timeline: scroll();
+      animation-range: 0 4rem;
+    }
+  }
+
+  /* Wavy linear progress: the wave is a repeating mask over the active part */
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 0.75rem;
+    & > span:first-child {
+      height: 0.75rem;
+      background-color: var(--primary);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12'%3E%3Cpath d='M-20 6C-12.7 0.7-7.3 0.7 0 6S12.7 11.3 20 6 32.7 .7 40 6 52.7 11.3 60 6' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")
+        0 0 / 40px 12px repeat-x;
+      animation: wave 1.4s linear infinite;
+      transition: width var(--spring);
+    }
+    & > span:last-child {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: radial-gradient(circle at calc(100% - 2px) 50%, var(--primary) 2px, transparent 2.5px)
+        var(--secondary-container);
+    }
+    &[data-flat] > span:first-child {
+      height: 4px;
+      border-radius: 2px;
+      mask: none;
+      animation: none;
+    }
+  }
+
+  /* Loading indicator: morphs through the expressive shapes */
+  .shape-morph {
+    animation: shape-morph 4.55s cubic-bezier(0.3, 0.2, 0.2, 1) infinite;
+  }
+
+  .carousel {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: 1.75rem;
+    & > * {
+      flex: 0 0 min(19rem, 82%);
+      scroll-snap-align: start;
+      @supports (animation-timeline: view(inline)) {
+        animation: carousel-item linear both;
+        animation-timeline: view(inline);
+      }
+    }
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--outline-variant) transparent;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+@keyframes fab-item-in {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+    scale: 0.8;
+  }
+}
+@keyframes app-bar-fill {
+  to {
+    background-color: var(--surface-container);
+  }
+}
+@keyframes wave {
+  to {
+    mask-position: 40px 0;
+  }
+}
+/* Cards narrow as they pass the edges, and keep their round corners */
+@keyframes carousel-item {
+  entry 0% {
+    clip-path: inset(0 100% 0 0 round 1.75rem);
+  }
+  entry 100%,
+  exit 0% {
+    clip-path: inset(0 0 0 0 round 1.75rem);
+  }
+  exit 100% {
+    clip-path: inset(0 0 0 100% round 1.75rem);
+  }
+}

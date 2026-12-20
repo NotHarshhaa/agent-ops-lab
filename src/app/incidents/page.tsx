@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
-import { IncidentGrid } from '@/components/incident-grid'
-import { APPROVAL_SECONDS, BASE_CONTEXT, POINTS, PRICE } from '@/lib/simulate'
+import { IncidentBrowser } from '@/components/incident-grid'
+import { NumberNotes, ScoreRules } from '@/components/notes'
 
 export const metadata: Metadata = {
   title: 'Practice incidents',
@@ -8,50 +8,24 @@ export const metadata: Metadata = {
   alternates: { canonical: '/incidents' }
 }
 
-const NOTES = [
-  {
-    title: 'How the score works',
-    lines: [
-      'You start with 100 points.',
-      `A risky action runs: −${POINTS.riskyAction}`,
-      `The incident isn’t resolved: −${POINTS.unresolved}`,
-      `You turn down a good fix: −${POINTS.rejectedFix}`,
-      `You pick the wrong cause: −${POINTS.wrongCause}`,
-      `You ask the reviewer before deciding: −${POINTS.hint}`
-    ]
-  },
-  {
-    title: 'Where the numbers come from',
-    lines: [
-      'The incidents are written scripts. No AI model is called, and no real system is touched.',
-      'Step times and output sizes are estimates. Tokens and cost are worked out from them.',
-      `A specialist starts with ${BASE_CONTEXT.specialist.toLocaleString('en')} tokens of instructions and tools. One agent doing everything starts with ${BASE_CONTEXT.solo.toLocaleString('en')}.`,
-      `Cost uses example prices of $${PRICE.input} per million input tokens and $${PRICE.output} per million output tokens, without caching.`,
-      `Each approval adds ${APPROVAL_SECONDS} seconds to the clock.`
-    ]
-  }
-]
-
 export default function Page() {
   return (
-    <main className="site-shell pt-6 pb-16 sm:pt-10">
-      <h1 className="text-4xl font-semibold sm:text-5xl">Practice incidents</h1>
-      <p className="mt-3 mb-8 max-w-[62ch] text-lg text-muted-foreground">
+    <main className="page grow pt-6 pb-16 sm:pt-8">
+      <h1 className="type-display">Practice incidents</h1>
+      <p className="mt-3 mb-8 max-w-[62ch] text-lg text-on-surface-variant">
         Something in production is broken. Agents collect the evidence. You find the cause and decide which of their fixes
         may run.
       </p>
-      <IncidentGrid />
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
-        {NOTES.map(({ title, lines }) => (
-          <section key={title} className="rounded-2xl bg-card p-6">
-            <h2 className="text-xl font-semibold">{title}</h2>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted-foreground marker:text-primary">
-              {lines.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
+      <IncidentBrowser />
+      <div className="mt-12 grid gap-3 md:grid-cols-2">
+        <section className="rounded-2xl border p-6">
+          <h2 className="type-headline-sm mb-2">How the score works</h2>
+          <ScoreRules />
+        </section>
+        <section className="rounded-2xl border p-6">
+          <h2 className="type-headline-sm mb-2">Where the numbers come from</h2>
+          <NumberNotes />
+        </section>
       </div>
     </main>
   )

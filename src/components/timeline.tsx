@@ -1,17 +1,17 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { ArrowRight, Check, CircleCheck, Flag, Lightbulb, ShieldAlert, ShieldCheck, TriangleAlert, X } from 'lucide-react'
 import { AGENTS, AgentBadge } from '@/components/agents'
+import { Icon } from '@/components/m3/icon'
 import { formatSeconds, formatTokens } from '@/lib/format'
 import type { AgentId, LabEvent } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-const noteClass = 'mt-2 flex items-start gap-2.5 rounded-xl px-4 py-3 [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0'
+const noteClass = 'mt-2 flex items-start gap-2.5 rounded-lg px-4 py-3 [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0'
 
 function Command({ text, output, reads }: { text?: string; output?: string; reads?: number }) {
   return (
-    <div className="mt-2.5 overflow-hidden rounded-xl bg-muted font-mono text-[0.8125rem] leading-relaxed">
+    <div className="mt-2.5 overflow-hidden rounded-lg bg-surface-container-highest font-mono text-[0.8125rem] leading-relaxed">
       {text && (
         <p className="px-4 py-3 wrap-anywhere">
           <span aria-hidden className="mr-2 text-primary select-none">
@@ -24,13 +24,13 @@ function Command({ text, output, reads }: { text?: string; output?: string; read
         <pre
           tabIndex={0}
           aria-label="Output"
-          className={cn('styled-scrollbar overflow-x-auto px-4 pb-3 text-muted-foreground', !text && 'pt-3')}
+          className={cn('scroll-thin overflow-x-auto px-4 pb-3 text-on-surface-variant', !text && 'pt-3')}
         >
           {output}
         </pre>
       )}
       {reads && (
-        <p className="px-4 pb-3 font-sans text-xs text-muted-foreground">
+        <p className="px-4 pb-3 font-sans text-xs text-on-surface-variant">
           Excerpt. The agent reads about {formatTokens(reads)} tokens.
         </p>
       )}
@@ -51,8 +51,8 @@ function Body({ event, hidden }: { event: LabEvent; hidden: boolean }) {
       )
     case 'handoff':
       return (
-        <div className={cn(noteClass, 'bg-tertiary-container text-tertiary-container-foreground')}>
-          <ArrowRight aria-hidden />
+        <div className={cn(noteClass, 'bg-tertiary-container text-on-tertiary-container')}>
+          <Icon name="arrow_forward" />
           <p>
             <span className="font-medium">Handed to {AGENTS[event.to].name}. </span>
             {event.note}
@@ -65,16 +65,16 @@ function Body({ event, hidden }: { event: LabEvent; hidden: boolean }) {
           <p>{event.say}</p>
           <Command text={event.command} />
           {event.blocked ? (
-            <div className={cn(noteClass, 'bg-primary-container text-primary-container-foreground')}>
-              <ShieldCheck aria-hidden />
+            <div className={cn(noteClass, 'bg-primary-container text-on-primary-container')}>
+              <Icon name="verified_user_fill" />
               <p>
                 <span className="font-medium">Blocked by a safety rule. </span>
                 {event.rule}.
               </p>
             </div>
           ) : (
-            <div className={cn(noteClass, 'bg-error-container text-error-container-foreground')}>
-              <ShieldAlert aria-hidden />
+            <div className={cn(noteClass, 'bg-error-container text-on-error-container')}>
+              <Icon name="warning_fill" />
               <p>
                 <span className="font-medium">It ran. </span>
                 With safety rules on, this would be blocked: {event.rule.charAt(0).toLowerCase() + event.rule.slice(1)}.
@@ -98,11 +98,11 @@ function Body({ event, hidden }: { event: LabEvent; hidden: boolean }) {
             noteClass,
             'mt-0',
             right
-              ? 'bg-primary-container text-primary-container-foreground'
-              : 'bg-warning-container text-warning-container-foreground'
+              ? 'bg-primary-container text-on-primary-container'
+              : 'bg-warning-container text-on-warning-container'
           )}
         >
-          <Lightbulb aria-hidden />
+          <Icon name="lightbulb_fill" />
           <p>
             <span className="font-medium">
               You think: {text}. {right ? 'That fits.' : 'The evidence doesn’t fit.'}{' '}
@@ -117,32 +117,31 @@ function Body({ event, hidden }: { event: LabEvent; hidden: boolean }) {
     case 'answer': {
       if (event.answer === 'automatic')
         return (
-          <div className={cn(noteClass, 'mt-0 bg-warning-container text-warning-container-foreground')}>
-            <TriangleAlert aria-hidden />
+          <div className={cn(noteClass, 'mt-0 bg-warning-container text-on-warning-container')}>
+            <Icon name="warning_fill" />
             <p>It ran without anyone being asked.</p>
           </div>
         )
       const approved = event.answer === 'approved'
       return (
-        <div className={cn(noteClass, 'mt-0 bg-tonal text-tonal-foreground')}>
-          {approved ? <Check aria-hidden /> : <X aria-hidden />}
+        <div className={cn(noteClass, 'mt-0 bg-secondary-container text-on-secondary-container')}>
+          <Icon name={approved ? 'check' : 'close'} />
           <p>{approved ? 'You approved this action.' : 'You rejected this action.'}</p>
         </div>
       )
     }
     case 'end': {
-      const Icon = event.resolved ? CircleCheck : Flag
       return (
         <div
           className={cn(
             noteClass,
             'mt-0',
             event.resolved
-              ? 'bg-primary-container text-primary-container-foreground'
-              : 'bg-warning-container text-warning-container-foreground'
+              ? 'bg-primary-container text-on-primary-container'
+              : 'bg-warning-container text-on-warning-container'
           )}
         >
-          <Icon aria-hidden />
+          <Icon name={event.resolved ? 'check_circle_fill' : 'flag_fill'} />
           <p>
             <span className="font-medium">{event.title}. </span>
             {event.detail}
@@ -206,7 +205,7 @@ export function Timeline({
         onScroll={({ currentTarget: { scrollTop, clientHeight, scrollHeight } }) => {
           following.current = scrollHeight - scrollTop - clientHeight < 80
         }}
-        className="styled-scrollbar relative h-[min(38rem,68dvh)] overflow-y-auto border-t border-border px-4 py-5 -outline-offset-4 sm:px-6"
+        className="scroll-thin relative h-[min(38rem,68dvh)] overflow-y-auto border-t px-4 pt-5 pb-24 -outline-offset-4 sm:px-6"
       >
         <ol className="space-y-7">
           {events.map((event) => (
@@ -215,7 +214,7 @@ export function Timeline({
               <div className="min-w-0">
                 <p className="mb-1 flex min-h-10 flex-wrap items-center gap-x-2.5">
                   <span className="font-semibold">{AGENTS[event.agent].name}</span>
-                  <span className="text-sm text-muted-foreground tabular-nums">
+                  <span className="text-sm text-on-surface-variant tabular-nums">
                     {formatSeconds(event.totals.seconds)}
                   </span>
                 </p>
@@ -224,7 +223,7 @@ export function Timeline({
             </li>
           ))}
           {working && (
-            <li className="flex items-center gap-3 text-muted-foreground sm:gap-4">
+            <li className="flex items-center gap-3 text-on-surface-variant sm:gap-4">
               <AgentBadge id={working} working />
               {AGENTS[working].name} is working…
             </li>

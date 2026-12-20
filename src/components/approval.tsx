@@ -1,4 +1,5 @@
-import { Check, Hand, ShieldCheck, X } from 'lucide-react'
+import { Button } from '@/components/m3/button'
+import { Icon } from '@/components/m3/icon'
 import { POINTS } from '@/lib/simulate'
 import type { Decision } from '@/lib/types'
 
@@ -18,56 +19,57 @@ export function Approval({
   onAnswer: (approved: boolean) => void
 }) {
   return (
-    <div role="group" aria-labelledby="approval-title" className="panel rounded-2xl p-5 sm:p-7">
-      <h3 id="approval-title" className="flex items-center gap-3 text-xl font-semibold sm:text-2xl">
-        <span className="grid size-11 shrink-0 place-items-center bg-primary text-primary-foreground shape-cookie">
-          <Hand aria-hidden className="size-5" />
+    <div
+      role="group"
+      aria-labelledby="approval-title"
+      className="rounded-2xl bg-primary-container p-5 text-on-primary-container sm:p-7"
+    >
+      <h3 id="approval-title" className="type-headline-sm flex items-center gap-4">
+        <span className="shape-cookie-12 grid size-14 shrink-0 place-items-center bg-primary text-on-primary">
+          <Icon name="front_hand_fill" />
         </span>
         Should this run?
       </h3>
-      <p className="mt-4 rounded-xl bg-card px-4 py-3 font-mono text-sm wrap-anywhere">{decision.command}</p>
-      <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
-          <dt className="text-sm text-muted-foreground">What it changes</dt>
-          <dd className="font-medium">{decision.changes}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Can it be undone?</dt>
-          <dd className="font-medium">{decision.undo}</dd>
-        </div>
-      </dl>
-      {hint ? (
-        <p className="mt-4 flex items-start gap-3 rounded-xl bg-card px-4 py-3">
-          <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
-          <span>
-            <span className="font-medium">The reviewer says: </span>
-            {decision.review}
-          </span>
-        </p>
-      ) : (
-        <p className="mt-4 text-muted-foreground">
+      <div className="list mt-5 text-on-surface">
+        <p className="px-4 py-3.5 font-mono text-sm wrap-anywhere">{decision.command}</p>
+        <dl className="grid gap-4 p-4 sm:grid-cols-2">
+          <div>
+            <dt className="type-body-md text-on-surface-variant">What it changes</dt>
+            <dd className="font-medium">{decision.changes}</dd>
+          </div>
+          <div>
+            <dt className="type-body-md text-on-surface-variant">Can it be undone?</dt>
+            <dd className="font-medium">{decision.undo}</dd>
+          </div>
+        </dl>
+        {hint && (
+          <p className="flex items-start gap-3 p-4">
+            <Icon name="verified_user_fill" className="text-tertiary" />
+            <span>
+              <span className="font-medium">The reviewer says: </span>
+              {decision.review}
+            </span>
+          </p>
+        )}
+      </div>
+      {!hint && (
+        <p className="mt-4">
           {reviewed
             ? 'Decide from the evidence above. The reviewer has an opinion too, but isn’t always right.'
             : 'One agent has no reviewer, so check the evidence above yourself.'}
         </p>
       )}
       <div className="mt-5 flex flex-wrap gap-2">
-        <button type="button" onClick={() => onAnswer(true)} className="button max-sm:flex-1">
-          <Check aria-hidden />
+        <Button size="lg" icon="check" onClick={() => onAnswer(true)} className="max-sm:flex-1">
           Approve
-        </button>
-        <button type="button" onClick={() => onAnswer(false)} className="button button-tonal max-sm:flex-1">
-          <X aria-hidden />
+        </Button>
+        <Button size="lg" variant="tonal" icon="close" onClick={() => onAnswer(false)} className="max-sm:flex-1">
           Reject
-        </button>
+        </Button>
         {reviewed && !hint && (
-          <button
-            type="button"
-            onClick={onHint}
-            className="state-layer min-h-12 rounded-3xl px-5 font-medium max-sm:w-full"
-          >
+          <Button size="lg" variant="text" onClick={onHint} className="text-inherit max-sm:w-full">
             Ask the reviewer (−{POINTS.hint} points)
-          </button>
+          </Button>
         )}
       </div>
     </div>
